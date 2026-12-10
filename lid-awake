@@ -1,0 +1,50 @@
+#!/bin/sh
+# Keep the Mac awake with the lid closed (SleepDisabled).
+# Usage: lid-awake on | off | status | toggle
+
+set -eu
+
+if [ "$(id -u)" -ne 0 ]; then
+  exec /usr/bin/sudo -n /usr/local/bin/lid-awake "$@"
+fi
+
+usage() {
+  echo "usage: lid-awake on | off | status | toggle" >&2
+  exit 1
+}
+
+current() {
+  /usr/bin/pmset -g | /usr/bin/awk '/SleepDisabled/ { print $2; found = 1 } END { if (!found) print 0 }'
+}
+
+cmd="${1:-status}"
+
+case "$cmd" in
+  on)
+    /usr/bin/pmset -a disablesleep 1
+    echo "Lid awake: on"
+    ;;
+  off)
+    /usr/bin/pmset -a disablesleep 0
+    echo "Lid awake: off"
+    ;;
+  status)
+    if [ "$(current)" = "1" ]; then
+      echo "Lid awake: on"
+    else
+      echo "Lid awake: off"
+    fi
+    ;;
+  toggle)
+    if [ "$(current)" = "1" ]; then
+      /usr/bin/pmset -a disablesleep 0
+      echo "Lid awake: off"
+    else
+      /usr/bin/pmset -a disablesleep 1
+      echo "Lid awake: on"
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
